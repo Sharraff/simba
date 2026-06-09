@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-static inline float infera_bf16_bits_to_f32(uint16_t b)
+static inline float bf16_bits_to_f32(uint16_t b)
 {
     union {
         float f;
@@ -18,7 +18,7 @@ static inline float infera_bf16_bits_to_f32(uint16_t b)
     return x.f;
 }
 
-static inline uint16_t infera_f32_to_bf16_bits(float f)
+static inline uint16_t f32_to_bf16_bits(float f)
 {
     union {
         float fl;
@@ -31,7 +31,7 @@ static inline uint16_t infera_f32_to_bf16_bits(float f)
     return (uint16_t)(rnd >> 16);
 }
 
-static inline float infera_f16_bits_to_f32(uint16_t h)
+static inline float f16_bits_to_f32(uint16_t h)
 {
     const uint32_t s = ((uint32_t)h & 0x8000u) << 16;
     const unsigned exp = (h >> 10) & 0x1fu;
@@ -65,7 +65,7 @@ static inline float infera_f16_bits_to_f32(uint16_t h)
     return o.fl;
 }
 
-static inline uint16_t infera_f32_to_f16_bits(float x)
+static inline uint16_t f32_to_f16_bits(float x)
 {
     union {
         float fl;

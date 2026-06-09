@@ -13,9 +13,9 @@ void add_fp16_kernel(
     const uint16_t *y = (const uint16_t *)b;
 
     for (int64_t i = 0; i < n; i++) {
-        float fx = infera_f16_bits_to_f32(x[i]);
-        float fy = infera_f16_bits_to_f32(y[i]);
-        o[i] = infera_f32_to_f16_bits(fx + fy);
+        float fx = f16_bits_to_f32(x[i]);
+        float fy = f16_bits_to_f32(y[i]);
+        o[i] = f32_to_f16_bits(fx + fy);
     }
 }
 
@@ -31,9 +31,9 @@ void sub_fp16_kernel(
     const uint16_t *y = (const uint16_t *)b;
 
     for (int64_t i = 0; i < n; i++) {
-        float fx = infera_f16_bits_to_f32(x[i]);
-        float fy = infera_f16_bits_to_f32(y[i]);
-        o[i] = infera_f32_to_f16_bits(fx - fy);
+        float fx = f16_bits_to_f32(x[i]);
+        float fy = f16_bits_to_f32(y[i]);
+        o[i] = f32_to_f16_bits(fx - fy);
     }
 }
 
@@ -49,9 +49,9 @@ void mul_fp16_kernel(
     const uint16_t *y = (const uint16_t *)b;
 
     for (int64_t i = 0; i < n; i++) {
-        float fx = infera_f16_bits_to_f32(x[i]);
-        float fy = infera_f16_bits_to_f32(y[i]);
-        o[i] = infera_f32_to_f16_bits(fx * fy);
+        float fx = f16_bits_to_f32(x[i]);
+        float fy = f16_bits_to_f32(y[i]);
+        o[i] = f32_to_f16_bits(fx * fy);
     }
 }
 
@@ -67,8 +67,8 @@ void div_fp16_kernel(
     const uint16_t *y = (const uint16_t *)b;
 
     for (int64_t i = 0; i < n; i++) {
-        float fx = infera_f16_bits_to_f32(x[i]);
-        float fy = infera_f16_bits_to_f32(y[i]);
-        o[i] = infera_f32_to_f16_bits(fx / fy);
+        float fx = f16_bits_to_f32(x[i]);
+        float fy = f16_bits_to_f32(y[i]);
+        o[i] = f32_to_f16_bits(fx / fy);
     }
 }

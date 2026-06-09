@@ -199,19 +199,118 @@ struct base_tensor *create_tensor_3d(
     return create_tensor(ctx, type, dims, 3);
 }
 
+
+static struct base_tensor *tensor_view_impl(
+    struct context *ctx,
+    struct base_tensor *src,
+    int64_t elem_offset,
+    const int64_t *dims,
+    int num_dims,
+    enum base_opps op
+)
+{
+    (void)ctx;
+
+    if (!src || !src->data || !dims || num_dims <= 0)
+        return NULL;
+
+    size_t esz = elem_byte_size(src->dtype);
+    if (esz == 0)
+        return NULL;
+
+    int64_t count = 0;
+    if (multiply_dims(dims, num_dims, &count) != 0)
+        return NULL;
+    if (elem_offset < 0)
+        return NULL;
+
+    struct base_tensor *root = src->view_src ? src->view_src : src;
+    size_t root_off = src->view_src ? src->view_offs : 0;
+    size_t byte_off = root_off + (size_t)elem_offset * esz;
+
+    if (byte_off + (size_t)count * esz > root->num_of_bytes)
+        return NULL;
+
+    struct base_tensor *t = calloc(1, sizeof(struct base_tensor));
+    if (!t)
+        return NULL;
+
+    int64_t *shst = malloc((size_t)num_dims * 2u * sizeof(int64_t));
+    if (!shst) {
+        free(t);
+        return NULL;
+    }
+
+    t->dtype = src->dtype;
+    t->op = op;
+    t->num_of_elem = count;
+    t->num_of_bytes = (size_t)count * esz;
+    t->num_dims = num_dims;
+    t->shape = shst;
+    t->stride = shst + num_dims;
+    for (int i = 0; i < num_dims; i++)
+        t->shape[i] = dims[i];
+    t->stride[num_dims - 1] = 1;
+    for (int i = num_dims - 2; i >= 0; i--)
+        t->stride[i] = t->stride[i + 1] * t->shape[i + 1];
+
+    t->view_src = root;
+    t->view_offs = byte_off;
+    t->data = (char *)root->data + byte_off;
+    t->src[0] = src;
+    t->name[0] = '\0';
+    return t;
+}
+
+struct base_tensor *tensor_view(
+    struct context *ctx,
+    struct base_tensor *src,
+    int64_t elem_offset,
+    const int64_t *dims,
+    int num_dims
+)
+{
+    return tensor_view_impl(
+        ctx,
+        src,
+        elem_offset,
+        dims,
+        num_dims,
+        OPP_VIEW
+    );
+}
+
+struct base_tensor *tensor_reshape(
+    struct context *ctx,
+    struct base_tensor *a,
+    const int64_t *dims,
+    int num_dims
+)
+{
+    if (!a)
+        return NULL;
+
+    int64_t count = 0;
+    if (multiply_dims(dims, num_dims, &count) != 0)
+        return NULL;
+    if (count != a->num_of_elem)
+        return NULL;
+
+    return tensor_view_impl(ctx, a, 0, dims, num_dims, OPP_RESHAPE);
+}
+
 // Releases a tensor and its owned data buffer.
 // View tensors do not own data and therefore do not free shared storage.
 void tensor_destroy(struct base_tensor *t)
 {
     if (!t)
         return;
-    if (!t->view_src) {
-        free(t->data);
-        if (t->shape) {
-            free(t->shape);
-            t->shape = NULL;
-            t->stride = NULL;
-        }
+    if (t->shape) {
+        free(t->shape);
+        t->shape = NULL;
+        t->stride = NULL;
     }
+    if (!t->view_src)
+        free(t->data);
     free(t);
 }
