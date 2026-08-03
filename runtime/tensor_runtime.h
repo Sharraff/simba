@@ -28,6 +28,47 @@ enum base_type {
   TYPE_F64 = 8,
 };
 
+
+struct worker_pool;
+struct task;
+
+
+typedef void (*task_fn)(
+  void *arg,
+  int thread_idx
+);
+
+struct task {
+  task_fn fn;
+
+  void *arg;
+};
+
+
+struct worker_pool {
+
+  pthread_t *threads;
+
+  int num_threads;
+
+  struct task *queue;
+
+  int queue_size;
+
+  int head;
+  int tail;
+
+  pthread_mutex_t mutex;
+
+  pthread_cond_t work_ready;
+
+  pthread_cond_t work_finished;
+
+  int active_tasks;
+
+  int stop;
+};
+
 /**
 The graph execution engine allocates one large memory block
 and sub-allocates tensor buffers from it.
@@ -46,6 +87,7 @@ struct tensor_allocator {
 
 struct context {
   struct tensor_allocator arena;
+  struct worker_pool *pool;
 };
 
 
@@ -193,6 +235,16 @@ struct base_tensor *tensor_view(
 struct base_tensor *tensor_reshape(
     struct context *ctx,
     struct base_tensor *a,
+    const int64_t *dims,
+    int num_dims
+);
+
+/*
+ * Wrap an existing buffer (e.g. loaded weights). Does not own data.
+ */
+struct base_tensor *tensor_wrap_buffer(
+    void *data,
+    enum base_type type,
     const int64_t *dims,
     int num_dims
 );

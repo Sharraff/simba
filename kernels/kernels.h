@@ -246,6 +246,32 @@ void matmul_i64_kernel(
     int64_t k
 );
 
+void embedding_lookup_fp32_kernel(
+    void *out,
+    const int32_t *ids,
+    int64_t n,
+    const void *table,
+    int64_t vocab_size,
+    int64_t dim
+);
+
+void lm_head_fp32_kernel(
+    void *logits,
+    const void *hidden,
+    const void *wte,
+    int64_t seq,
+    int64_t n_embd,
+    int64_t vocab_size
+);
+
+void add_bias_rows_fp32_kernel(
+    void *out,
+    const void *in,
+    const void *bias,
+    int64_t rows,
+    int64_t cols
+);
+
 /* --- Row-wise softmax: each row of [rows, cols] independently --- */
 
 void softmax_rows_fp32_kernel(

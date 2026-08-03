@@ -299,6 +299,50 @@ struct base_tensor *tensor_reshape(
     return tensor_view_impl(ctx, a, 0, dims, num_dims, OPP_RESHAPE);
 }
 
+struct base_tensor *tensor_wrap_buffer(
+    void *data,
+    enum base_type type,
+    const int64_t *dims,
+    int num_dims)
+{
+    if (!data || !dims || num_dims <= 0)
+        return NULL;
+
+    size_t esz = elem_byte_size(type);
+    if (esz == 0)
+        return NULL;
+
+    int64_t count = 0;
+    if (multiply_dims(dims, num_dims, &count) != 0)
+        return NULL;
+
+    struct base_tensor *t = calloc(1, sizeof(struct base_tensor));
+    if (!t)
+        return NULL;
+
+    int64_t *shst = malloc((size_t)num_dims * 2u * sizeof(int64_t));
+    if (!shst) {
+        free(t);
+        return NULL;
+    }
+
+    t->dtype = type;
+    t->num_of_elem = count;
+    t->num_of_bytes = (size_t)count * esz;
+    t->num_dims = num_dims;
+    t->shape = shst;
+    t->stride = shst + num_dims;
+    for (int i = 0; i < num_dims; i++)
+        t->shape[i] = dims[i];
+    t->stride[num_dims - 1] = 1;
+    for (int i = num_dims - 2; i >= 0; i--)
+        t->stride[i] = t->stride[i + 1] * t->shape[i + 1];
+
+    t->data = data;
+    t->name[0] = '\0';
+    return t;
+}
+
 // Releases a tensor and its owned data buffer.
 // View tensors do not own data and therefore do not free shared storage.
 void tensor_destroy(struct base_tensor *t)
